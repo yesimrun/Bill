@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>หารบิลกับเพื่อน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, quick, a tool used right after a night out
+   IDEA: a printed till receipt that settles itself
+   PICTURE: the live slip with who-pays-whom in big figures
+   COLOUR/TYPE: tangerine band, white paper slip, ink; Mitr titles + IBM Plex Sans Thai
+   LAYOUT: band title, slip (result) beside the editor; stacked on phones with slip first */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ec,#17130f);--band:light-dark(#ff6a3d,#c94a22);--paper:light-dark(#ffffff,#241f1a);--ink:light-dark(#1b1714,#f3ede6);--mute:light-dark(#6f665e,#b3a89c);--line:light-dark(#e6dfd6,#3a332c);--acc:light-dark(#e2471a,#ff8a5c);--soft:light-dark(#fff1ea,#33261f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Mitr,"IBM Plex Sans Thai",sans-serif;font-weight:600;line-height:1.1}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--band);color:#fff;padding:clamp(24px,4vw,44px) max(5vw,16px) 90px}
+.top h1{margin:0;font-size:clamp(32px,5vw,48px);text-wrap:balance}
+.top p{margin:8px 0 0;max-width:60ch;opacity:.92}
+.wrap{max-width:1180px;margin:-64px auto 0;padding:0 max(4vw,14px) 48px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}.slipcol{order:-1}}
+</style>
+<header class="top">
+  <h1>หารบิลกับเพื่อน</h1>
+  <p>ใส่รายการ เลือกว่าใครจ่ายไปก่อนและใครหารบ้าง แล้วใบสรุปจะบอกเองว่าใครต้องโอนให้ใครเท่าไหร่</p>
+</header>
+<main class="wrap">
+<style>
+.card{background:var(--paper);border-radius:18px;padding:20px;box-shadow:0 10px 30px -18px rgba(0,0,0,.35)}
+.card h2{margin:0 0 12px;font-size:22px}
+.people{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--soft);border-radius:999px;padding:4px 4px 4px 14px;font-weight:500}
+.chip button{border:0;background:none;width:32px;height:32px;border-radius:50%;cursor:pointer;color:var(--mute)}
+.chip button:hover{background:var(--line)}
+.addp{display:flex;gap:8px}
+.in{border:1.5px solid var(--line);background:var(--paper);border-radius:10px;padding:9px 12px;font-size:16px;min-height:44px;width:100%}
+.btn{border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600;cursor:pointer;background:var(--ink);color:var(--paper);white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.item{border-top:1px dashed var(--line);padding:16px 0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 130px 44px;gap:8px}
+.amt{text-align:right}
+.del{border:0;background:none;border-radius:10px;cursor:pointer;color:var(--mute);font-size:22px}
+.del:hover{background:var(--soft);color:var(--acc)}
+.meta{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:10px;font-size:14px;color:var(--mute)}
+.meta select{border:1.5px solid var(--line);background:var(--paper);border-radius:10px;min-height:40px;padding:0 8px;font-size:16px}
+.tg{border:1.5px solid var(--line);background:none;border-radius:999px;min-height:36px;padding:0 12px;cursor:pointer;font-size:14px}
+.tg[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.each{font-size:14px;color:var(--mute);margin-top:6px}
+.warn{color:var(--acc)}
+.foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+@media(max-width:480px){.row{grid-template-columns:minmax(0,1fr) 104px 40px}}
+</style>
+<section class="card">
+  <h2>คนในแก๊ง</h2>
+  <div class="people" id="people"></div>
+  <form class="addp" id="addp"><input class="in" id="pname" placeholder="เพิ่มชื่อเพื่อน" maxlength="20" aria-label="ชื่อเพื่อน"><button class="btn">เพิ่ม</button></form>
+  <h2 style="margin-top:26px">รายการ</h2>
+  <div id="items"></div>
+  <div class="foot">
+    <button class="btn" id="additem">+ เพิ่มรายการ</button>
+    <button class="btn ghost" id="clear">ล้างรายการทั้งหมด</button>
+  </div>
+</section>
+<style>
+.slip{position:relative;background:var(--paper);padding:24px 22px 30px;border-radius:18px 18px 0 0;box-shadow:0 10px 30px -18px rgba(0,0,0,.35)}
+.slip::after{content:"";position:absolute;left:0;right:0;bottom:-12px;height:12px;background:linear-gradient(-45deg,transparent 8px,var(--paper) 0) 0 0/16px 12px repeat-x,linear-gradient(45deg,transparent 8px,var(--paper) 0) 0 0/16px 12px repeat-x}
+.slipcol{position:sticky;top:16px}
+@media(max-width:820px){.slipcol{position:static}}
+.slip h2{margin:0;font-size:22px}
+.sub{color:var(--mute);font-size:14px;margin:2px 0 14px}
+.tx{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:4px 12px;padding:14px 0;border-top:1px dashed var(--line)}
+.tx .who{font-weight:500}
+.tx .who b{color:var(--acc);font-weight:600;padding:0 4px}
+.big{font-size:clamp(26px,4vw,34px);white-space:nowrap;text-align:right}
+.done{padding:18px 0;border-top:1px dashed var(--line);font-family:Mitr,sans-serif;font-size:20px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+th,td{padding:7px 4px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-weight:500;color:var(--mute)}
+.pos{color:light-dark(#1b7a45,#6fd39b)}.neg{color:var(--acc)}
+.total{display:flex;justify-content:space-between;margin-top:12px;font-weight:600}
+#copy{width:100%;margin-top:16px}
+</style>
+<aside class="slipcol">
+  <div class="slip" aria-live="polite">
+    <h2>ใบสรุปโอนเงิน</h2>
+    <p class="sub" id="sub"></p>
+    <div id="tx"></div>
+    <table><thead><tr><th>ชื่อ</th><th>จ่ายไป</th><th>ส่วนของตัวเอง</th><th>สุทธิ</th></tr></thead><tbody id="tbl"></tbody></table>
+    <div class="total"><span>รวมทุกบิล</span><span id="tot"></span></div>
+    <button class="btn" id="copy">คัดลอกสรุปไปส่งในแชท</button>
+  </div>
+</aside>
+</main>
+<script>
+{
+const KEY='billsplit-v1';
+const sample={people:[],items:[]};
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.people))S=JSON.parse(JSON.stringify(sample));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>{const r=Math.round(n*100)/100;return r.toLocaleString('th-TH',{minimumFractionDigits:r%1?2:0,maximumFractionDigits:2})};
+const $=id=>document.getElementById(id);
+const nextId=()=>S.items.reduce((m,i)=>Math.max(m,i.id),0)+1;
+
+function renderPeople(){
+ $('people').innerHTML=S.people.map((p,i)=>`<span class="chip">${esc(p)}<button data-rm="${i}" aria-label="ลบ ${esc(p)}">✕</button></span>`).join('')||'<span class="each">ยังไม่มีใคร เพิ่มชื่อด้านล่างได้เลย</span>';
+}
+function renderItems(){
+ $('items').innerHTML=S.items.map(it=>`<div class="item" data-id="${it.id}">
+  <div class="row">
+   <input class="in" data-f="name" value="${esc(it.name)}" placeholder="ชื่อรายการ" aria-label="ชื่อรายการ">
+   <input class="in amt" data-f="amt" inputmode="decimal" value="${it.amt||''}" placeholder="0" aria-label="ยอดเงิน (บาท)">
+   <button class="del" data-del aria-label="ลบรายการ">✕</button>
+  </div>
+  <div class="meta">
+   <label>จ่ายโดย <select data-f="payer">${S.people.map(p=>`<option${p===it.payer?' selected':''}>${esc(p)}</option>`).join('')}</select></label>
+   <span>หารกับ</span>${S.people.map((p,i)=>`<button class="tg" data-tg="${i}" aria-pressed="${it.split.includes(p)}">${esc(p)}</button>`).join('')}
+  </div>
+  <div class="each" data-each></div>
+ </div>`).join('')||'<p class="each">ยังไม่มีรายการ กด “เพิ่มรายการ” ได้เลย</p>';
+ updateEach();
+}
+function updateEach(){
+ for(const el of document.querySelectorAll('.item')){
+  const it=S.items.find(i=>i.id==el.dataset.id),e=el.querySelector('[data-each]');
+  if(!it.split.length){e.innerHTML='<span class="warn">เลือกคนหารอย่างน้อย 1 คน</span>';continue}
+  e.textContent=it.amt>0?`คนละ ${fmt(it.amt/it.split.length)} บาท × ${it.split.length} คน`:'';
+ }
+}
+function settle(){
+ const paid={},share={};S.people.forEach(p=>{paid[p]=0;share[p]=0});
+ let tot=0;
+ for(const it of S.items){
+  if(!(it.amt>0)||!it.split.length||!(it.payer in paid))continue;
+  tot+=it.amt;paid[it.payer]+=it.amt;
+  it.split.forEach(p=>share[p]+=it.amt/it.split.length);
+ }
+ const net=S.people.map(p=>({p,c:Math.round((paid[p]-share[p])*100)}));
+ const cr=net.filter(x=>x.c>0).sort((a,b)=>b.c-a.c),db=net.filter(x=>x.c<0).map(x=>({p:x.p,c:-x.c})).sort((a,b)=>b.c-a.c);
+ const tx=[];let i=0,j=0;
+ while(i<db.length&&j<cr.length){const m=Math.min(db[i].c,cr[j].c);if(m>1)tx.push({f:db[i].p,t:cr[j].p,a:m/100});db[i].c-=m;cr[j].c-=m;if(db[i].c<=1)i++;if(cr[j].c<=1)j++}
+ return{paid,share,tot,tx};
+}
+let last;
+function renderSlip(){
+ const r=last=settle();
+ $('sub').textContent=`${S.items.filter(i=>i.amt>0).length} บิล · ${S.people.length} คน · โอน ${r.tx.length} ครั้งก็เคลียร์`;
+ $('tx').innerHTML=r.tx.length?r.tx.map(t=>`<div class="tx"><span class="who">${esc(t.f)}<b>→</b>${esc(t.t)}</span><span class="big">${fmt(t.a)} ฿</span></div>`).join(''):'<div class="done">ไม่มีใครติดใคร เคลียร์แล้ว</div>';
+ $('tbl').innerHTML=S.people.map(p=>{const n=r.paid[p]-r.share[p];return`<tr><td>${esc(p)}</td><td>${fmt(r.paid[p])}</td><td>${fmt(r.share[p])}</td><td class="${n>0.005?'pos':n<-0.005?'neg':''}">${n>0.005?'+':''}${fmt(n)}</td></tr>`}).join('');
+ $('tot').textContent=fmt(r.tot)+' บาท';
+}
+const all=()=>{renderPeople();renderItems();renderSlip();save()};
+const soft=()=>{updateEach();renderSlip();save()};
+
+$('addp').addEventListener('submit',e=>{e.preventDefault();const v=$('pname').value.trim();if(!v||S.people.includes(v))return;S.people.push(v);S.items.forEach(it=>{if(!it.payer)it.payer=v});$('pname').value='';all()});
+$('people').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const p=S.people[b.dataset.rm];S.people.splice(b.dataset.rm,1);S.items.forEach(it=>{it.split=it.split.filter(x=>x!==p);if(it.payer===p)it.payer=S.people[0]||''});all()});
+$('items').addEventListener('input',e=>{const el=e.target.closest('.item'),f=e.target.dataset.f;if(!el||!f)return;const it=S.items.find(i=>i.id==el.dataset.id);
+ if(f==='amt')it.amt=parseFloat(e.target.value.replace(/,/g,''))||0;else it[f]=e.target.value;soft()});
+$('items').addEventListener('change',e=>{if(e.target.dataset.f==='payer'){const it=S.items.find(i=>i.id==e.target.closest('.item').dataset.id);it.payer=e.target.value;soft()}});
+$('items').addEventListener('click',e=>{const el=e.target.closest('.item');if(!el)return;const it=S.items.find(i=>i.id==el.dataset.id);
+ const tg=e.target.closest('[data-tg]');
+ if(tg){const p=S.people[tg.dataset.tg];it.split=it.split.includes(p)?it.split.filter(x=>x!==p):S.people.filter(x=>x===p||it.split.includes(x));tg.setAttribute('aria-pressed',it.split.includes(p));soft()}
+ if(e.target.closest('[data-del]')){S.items=S.items.filter(i=>i!==it);all()}});
+$('additem').addEventListener('click',()=>{S.items.push({id:nextId(),name:'',amt:0,payer:S.people[0]||'',split:[...S.people]});all();const ins=document.querySelectorAll('.item [data-f=name]');ins[ins.length-1]?.focus()});
+let armed=false;
+$('clear').addEventListener('click',e=>{if(!armed){armed=true;e.target.textContent='กดอีกครั้งเพื่อยืนยัน';setTimeout(()=>{armed=false;e.target.textContent='ล้างรายการทั้งหมด'},3000);return}armed=false;e.target.textContent='ล้างรายการทั้งหมด';S.items=[];all()});
+$('copy').addEventListener('click',async e=>{
+ const r=last,lines=['สรุปหารบิล 🧾',...S.items.filter(i=>i.amt>0).map(i=>`• ${i.name||'ไม่มีชื่อ'} ${fmt(i.amt)} (${i.payer}จ่าย, หาร ${i.split.join('/')})`),'',
+  'ต้องโอน:',...(r.tx.length?r.tx.map(t=>`${t.f} → ${t.t} ${fmt(t.a)} บาท`):['ไม่มีใครติดใคร'])];
+ try{await navigator.clipboard.writeText(lines.join('\n'));e.target.textContent='คัดลอกแล้ว ✓'}catch(err){e.target.textContent='คัดลอกไม่ได้ในเบราว์เซอร์นี้'}
+ setTimeout(()=>e.target.textContent='คัดลอกสรุปไปส่งในแชท',2000)});
+all();
+}
+</script>
+</body>
+</html>
